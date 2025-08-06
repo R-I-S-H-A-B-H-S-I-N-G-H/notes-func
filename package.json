@@ -13,8 +13,10 @@
         "@hono/node-server": "^1.18.1",
         "@sparticuz/chromium": "^138.0.2",
         "dotenv": "^17.2.1",
+        "feed": "^5.1.0",
         "hono": "^4.8.12",
-        "puppeteer-core": "^24.16.0"
+        "puppeteer-core": "^24.16.0",
+        "rss": "^1.2.2"
     },
     "devDependencies": {
         "@puppeteer/browsers": "^2.10.6"
