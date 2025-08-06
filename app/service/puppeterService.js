@@ -3,39 +3,7 @@ const chromium = require("@sparticuz/chromium");
 const { getBrowserPath } = require("../utils/puppeteerUtil");
 const { generateFeed } = require("./feedService");
 
-function buildJsonTree(element) {
-    if (!element) return null;
-
-    const obj = {
-        tagName: element.tagName.toLowerCase(),
-        attributes: {},
-        // ✨ NEW: Add the aggregated text content of the element and all its children.
-        textContent: element.textContent.trim(),
-        children: [],
-    };
-
-    // Capture all attributes
-    for (const attr of element.attributes) {
-        obj.attributes[attr.name] = attr.value;
-    }
-
-    // Recursively process child nodes to maintain the detailed structure
-    for (const child of element.childNodes) {
-        if (child.nodeType === Node.ELEMENT_NODE) {
-            obj.children.push(buildJsonTree(child));
-        } else if (child.nodeType === Node.TEXT_NODE) {
-            const text = child.textContent.trim();
-            if (text) {
-                // We still keep the specific text node for an accurate tree
-                obj.children.push({ tagName: "text", content: text });
-            }
-        }
-    }
-
-    return obj;
-}
-
-async function scrape(url, selector) {
+async function getBrowser() {
     console.log("Launching browser...");
     const viewport = {
         deviceScaleFactor: 1,
@@ -46,64 +14,45 @@ async function scrape(url, selector) {
         width: 1920,
     };
 
-    const browser = await puppeteer.launch({
+    return puppeteer.launch({
         args: puppeteer.defaultArgs({ args: chromium.args, headless: "shell" }),
         defaultViewport: viewport,
         executablePath: await getBrowserPath(),
         headless: "shell",
     });
+}
 
+async function scrape(url, selector) {
+    // browser setup is the same...
+    const browser = await getBrowser();
     const page = await browser.newPage();
 
     try {
         console.log(`Navigating to ${url}...`);
-        await page.goto(url, { waitUntil: "domcontentloaded" });
+        // Use networkidle0 to wait for dynamic content to load
+        await page.goto(url, { waitUntil: "networkidle0" });
 
-        console.log(
-            `Parsing the DOM tree starting from selector: "${selector}"`
-        );
+        console.log(`Waiting for selector to appear: "${selector}"`);
+        // Explicitly wait for the element to be rendered on the page
+        await page.waitForSelector(selector, { timeout: 10000 }); // Wait up to 10 seconds
 
-        // page.evaluate() runs code within the browser page
-        const domTree = await page.evaluate(
-            (sel, parserFuncStr) => {
-                // Because we can't pass a function directly into evaluate,
-                // we pass it as a string and reconstruct it here.
-                const buildJsonTree = new Function(`return ${parserFuncStr}`)();
+        console.log(`Extracting text from selector: "${selector}"`);
 
-                const rootElement = document.querySelector(sel);
-                if (!rootElement) {
-                    return null; // Return null if the selector doesn't find anything
-                }
+        // Use .innerText for cleaner, more human-readable text
+        const textContent = await page.evaluate((sel) => {
+            const element = document.querySelector(sel);
+            // Using innerText is often better for scraping visible text.
+            return element ? element.innerText : null;
+        }, selector);
 
-                return buildJsonTree(rootElement);
-            },
-            selector,
-            buildJsonTree.toString()
-        ); // Pass selector and the function's code
-
-        return domTree;
+        return textContent;
     } catch (error) {
-        console.error("An error occurred during parsing:", error);
-        return null;
+        console.error(`An error occurred while scraping ${url}:`, error);
+        return null; // Return null in case of an error
     } finally {
         console.log("Closing browser...");
         await browser.close();
     }
 }
-
-// // --- Example Usage ---
-// const targetUrl = "https://example.com";
-// const rootSelector = "body"; // Start parsing from the <body> tag
-
-// recursiveParser(targetUrl, rootSelector).then((tree) => {
-//     if (tree) {
-//         // Use JSON.stringify for a nicely formatted output in the console
-//         console.log(JSON.stringify(tree, null, 2));
-//     } else {
-//         console.log(
-//             `Could not find the element with selector "${rootSelector}" on the page.`
-//         );
-//     }
-// });
 
 module.exports = { scrape };
