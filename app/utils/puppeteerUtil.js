@@ -12,3 +12,7 @@ exports.getBrowserPath = async () => {
 exports.isLambdaEnv = () => {
     return process.env.ENV == "LAMBDA";
 };
+
+exports.isLocalEnv = () => {
+    return process.env.ENV == "LOCAL";
+};
