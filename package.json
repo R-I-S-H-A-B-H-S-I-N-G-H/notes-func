@@ -1,0 +1,19 @@
+{
+    "name": "notes-func",
+    "version": "1.0.0",
+    "main": "index.js",
+    "scripts": {
+        "zip": "mkdir -p dist && zip -r dist/bundle.zip index.js app"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "description": "",
+    "dependencies": {
+        "@hono/node-server": "^1.18.1",
+        "@sparticuz/chromium": "^138.0.2",
+        "chrome-aws-lambda": "^10.1.0",
+        "hono": "^4.8.12",
+        "puppeteer-core": "^24.16.0"
+    }
+}
