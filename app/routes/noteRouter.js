@@ -1,0 +1,42 @@
+const { Hono } = require("hono");
+const Note  = require("../models/note");
+const { getById, getList } = require("../service/noteService");
+
+
+const noteRoute = new Hono();
+
+noteRoute.post("/", async (c) => {
+    const id = c.req.param("id");
+    if (!id) {
+        return c.json({ msg: "id is required" }, 400);
+    }
+    const body = await c.req.json();
+    const note =await Note.create({
+        content: body.content,
+        title: body.title,
+        userId: id,
+    })
+    return c.json({ data:note });
+});
+
+noteRoute.get("/list", async (c) => {
+    const userId = c.req.param("id");
+    if (!userId) {
+        return c.json({ msg: "id is required" }, 400);
+    }
+
+    const notes = await getList(userId);
+    return c.json({ data: notes });
+});
+
+noteRoute.get("/:noteId", async (c) => { 
+    const userId = c.req.param("id");
+    const noteId = c.req.param("noteId");
+    if (!noteId) {
+        return c.json({ msg: "noteId is required" }, 400);
+    }
+    const note =await getById(noteId, userId);
+    return c.json({ data:note });
+});
+
+module.exports = noteRoute;
