@@ -30,20 +30,23 @@ async function upsertText(id, text, metadata = {}) {
         {
             id: id,
             values: vector,
-            metadata: { ...metadata, text },
+            metadata: { ...metadata },
         },
     ]);
     console.log(`Upserted: ${id}`);
 }
 
-async function queryText(query, topK = 3) {
+async function queryText(query, topK = 3, filter) {
     const queryVector = await getEmbedding(query, "retrieval_query");
+
     const results = await index.query({
         vector: queryVector,
         topK,
         includeMetadata: true,
+        filter, // Pass your metadata filter here
     });
-    return results
+
+    return results;
 }
 
 module.exports = {
